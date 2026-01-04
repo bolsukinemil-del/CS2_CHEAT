@@ -1,0 +1,772 @@
+-- YoungCHEAT Script v1.0
+-- Только для образовательных целей!
+
+-- Переменные
+local Players = game:GetService("Players")
+local UIS = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local Workspace = game:GetService("Workspace")
+
+local LocalPlayer = Players.LocalPlayer
+local Mouse = LocalPlayer:GetMouse()
+
+-- Основные параметры
+local YoungCHEAT = {}
+YoungCHEAT.Enabled = false
+YoungCHEAT.MainFrame = nil
+YoungCHEAT.Dragging = false
+YoungCHEAT.DragInput = nil
+YoungCHEAT.DragStart = nil
+YoungCHEAT.DragPosition = nil
+
+-- Флаги функций
+YoungCHEAT.WhEnabled = false
+YoungCHEAT.AimEnabled = false
+YoungCHEAT.BhopEnabled = false
+
+-- Настройки ESP
+YoungCHEAT.ESP_Color = Color3.fromRGB(0, 255, 0)
+YoungCHEAT.ESP_Objects = {}
+YoungCHEAT.ESP_Connections = {}
+
+-- Настройки Aim
+YoungCHEAT.Aim_FOV = 100
+YoungCHEAT.Aim_Color = Color3.fromRGB(255, 0, 0)
+YoungCHEAT.Aim_Circle = nil
+YoungCHEAT.Aim_Target = nil
+YoungCHEAT.Smoothness = 0.1
+
+-- Настройки Bhop
+YoungCHEAT.Bhop_Speed = 1
+YoungCHEAT.BaseWalkSpeed = 16
+
+-- Создание интерфейса
+function YoungCHEAT:CreateGUI()
+    -- Экран для GUI
+    local ScreenGui = Instance.new("ScreenGui")
+    ScreenGui.Name = "YoungCHEAT"
+    ScreenGui.Parent = game:GetService("CoreGui")
+    ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+    
+    -- Главный фрейм (скрыт до ввода ключа)
+    local MainFrame = Instance.new("Frame")
+    MainFrame.Name = "MainFrame"
+    MainFrame.Size = UDim2.new(0, 400, 0, 500)
+    MainFrame.Position = UDim2.new(1, -420, 0.5, -250)
+    MainFrame.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
+    MainFrame.BackgroundTransparency = 0.1
+    MainFrame.BorderSizePixel = 0
+    MainFrame.ClipsDescendants = true
+    MainFrame.Parent = ScreenGui
+    
+    -- Скругление углов
+    local UICorner = Instance.new("UICorner")
+    UICorner.CornerRadius = UDim.new(0, 8)
+    UICorner.Parent = MainFrame
+    
+    -- Тень
+    local UIStroke = Instance.new("UIStroke")
+    UIStroke.Color = Color3.fromRGB(0, 150, 255)
+    UIStroke.Thickness = 2
+    UIStroke.Parent = MainFrame
+    
+    -- Заголовок (для перемещения)
+    local TitleBar = Instance.new("Frame")
+    TitleBar.Name = "TitleBar"
+    TitleBar.Size = UDim2.new(1, 0, 0, 40)
+    TitleBar.BackgroundColor3 = Color3.fromRGB(0, 100, 200)
+    TitleBar.BackgroundTransparency = 0.2
+    TitleBar.BorderSizePixel = 0
+    TitleBar.Parent = MainFrame
+    
+    local TitleCorner = Instance.new("UICorner")
+    TitleCorner.CornerRadius = UDim.new(0, 8)
+    TitleCorner.Parent = TitleBar
+    
+    local Title = Instance.new("TextLabel")
+    Title.Name = "Title"
+    Title.Size = UDim2.new(1, -40, 1, 0)
+    Title.Position = UDim2.new(0, 10, 0, 0)
+    Title.BackgroundTransparency = 1
+    Title.Text = "YoungCHEAT v1.0"
+    Title.TextColor3 = Color3.fromRGB(255, 255, 255)
+    Title.Font = Enum.Font.GothamBold
+    Title.TextSize = 18
+    Title.TextXAlignment = Enum.TextXAlignment.Left
+    Title.Parent = TitleBar
+    
+    local CloseButton = Instance.new("TextButton")
+    CloseButton.Name = "CloseButton"
+    CloseButton.Size = UDim2.new(0, 30, 0, 30)
+    CloseButton.Position = UDim2.new(1, -35, 0.5, -15)
+    CloseButton.BackgroundColor3 = Color3.fromRGB(255, 50, 50)
+    CloseButton.BackgroundTransparency = 0.5
+    CloseButton.Text = "X"
+    CloseButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+    CloseButton.Font = Enum.Font.GothamBold
+    CloseButton.TextSize = 16
+    CloseButton.Parent = TitleBar
+    
+    local CloseCorner = Instance.new("UICorner")
+    CloseCorner.CornerRadius = UDim.new(0, 6)
+    CloseCorner.Parent = CloseButton
+    
+    -- Контейнер для меню
+    local Container = Instance.new("Frame")
+    Container.Name = "Container"
+    Container.Size = UDim2.new(1, -20, 1, -60)
+    Container.Position = UDim2.new(0, 10, 0, 50)
+    Container.BackgroundTransparency = 1
+    Container.Parent = MainFrame
+    
+    -- Меню ключа (первоначальное)
+    local KeyMenu = Instance.new("Frame")
+    KeyMenu.Name = "KeyMenu"
+    KeyMenu.Size = UDim2.new(1, 0, 1, 0)
+    KeyMenu.BackgroundTransparency = 1
+    KeyMenu.Visible = true
+    KeyMenu.Parent = Container
+    
+    local KeyLabel = Instance.new("TextLabel")
+    KeyLabel.Name = "KeyLabel"
+    KeyLabel.Size = UDim2.new(1, 0, 0, 40)
+    KeyLabel.Position = UDim2.new(0, 0, 0.3, 0)
+    KeyLabel.BackgroundTransparency = 1
+    KeyLabel.Text = "Введите ключ доступа:"
+    KeyLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+    KeyLabel.Font = Enum.Font.GothamSemibold
+    KeyLabel.TextSize = 20
+    KeyLabel.Parent = KeyMenu
+    
+    local KeyBox = Instance.new("TextBox")
+    KeyBox.Name = "KeyBox"
+    KeyBox.Size = UDim2.new(0.8, 0, 0, 40)
+    KeyBox.Position = UDim2.new(0.1, 0, 0.4, 0)
+    KeyBox.BackgroundColor3 = Color3.fromRGB(30, 30, 40)
+    KeyBox.Text = ""
+    KeyBox.PlaceholderText = "Введите ключ..."
+    KeyBox.TextColor3 = Color3.fromRGB(255, 255, 255)
+    KeyBox.Font = Enum.Font.Gotham
+    KeyBox.TextSize = 18
+    KeyBox.ClearTextOnFocus = false
+    KeyBox.Parent = KeyMenu
+    
+    local KeyBoxCorner = Instance.new("UICorner")
+    KeyBoxCorner.CornerRadius = UDim.new(0, 6)
+    KeyBoxCorner.Parent = KeyBox
+    
+    local KeyStroke = Instance.new("UIStroke")
+    KeyStroke.Color = Color3.fromRGB(0, 150, 255)
+    KeyStroke.Thickness = 1
+    KeyStroke.Parent = KeyBox
+    
+    local SubmitButton = Instance.new("TextButton")
+    SubmitButton.Name = "SubmitButton"
+    SubmitButton.Size = UDim2.new(0.5, 0, 0, 40)
+    SubmitButton.Position = UDim2.new(0.25, 0, 0.55, 0)
+    SubmitButton.BackgroundColor3 = Color3.fromRGB(0, 150, 255)
+    SubmitButton.Text = "АКТИВИРОВАТЬ"
+    SubmitButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+    SubmitButton.Font = Enum.Font.GothamBold
+    SubmitButton.TextSize = 16
+    SubmitButton.Parent = KeyMenu
+    
+    local SubmitCorner = Instance.new("UICorner")
+    SubmitCorner.CornerRadius = UDim.new(0, 8)
+    SubmitCorner.Parent = SubmitButton
+    
+    -- Главное меню (скрыто до ввода ключа)
+    local MainMenu = Instance.new("Frame")
+    MainMenu.Name = "MainMenu"
+    MainMenu.Size = UDim2.new(1, 0, 1, 0)
+    MainMenu.BackgroundTransparency = 1
+    MainMenu.Visible = false
+    MainMenu.Parent = Container
+    
+    -- Создание кнопок
+    local buttons = {
+        {Name = "ESP", Text = "Wallhack (ESP)"},
+        {Name = "Aim", Text = "Aimbot"},
+        {Name = "Bhop", Text = "Bunny Hop"},
+        {Name = "CTWin", Text = "Counter Terrorist Win"},
+        {Name = "TWin", Text = "Terrorist Win"}
+    }
+    
+    for i, btnInfo in ipairs(buttons) do
+        local Button = Instance.new("TextButton")
+        Button.Name = btnInfo.Name
+        Button.Size = UDim2.new(1, 0, 0, 45)
+        Button.Position = UDim2.new(0, 0, 0, (i-1)*55)
+        Button.BackgroundColor3 = Color3.fromRGB(30, 30, 40)
+        Button.Text = btnInfo.Text
+        Button.TextColor3 = Color3.fromRGB(255, 255, 255)
+        Button.Font = Enum.Font.GothamSemibold
+        Button.TextSize = 16
+        Button.AutoButtonColor = false
+        Button.Parent = MainMenu
+        
+        local ButtonCorner = Instance.new("UICorner")
+        ButtonCorner.CornerRadius = UDim.new(0, 8)
+        ButtonCorner.Parent = Button
+        
+        local ButtonStroke = Instance.new("UIStroke")
+        ButtonStroke.Color = Color3.fromRGB(0, 150, 255)
+        ButtonStroke.Thickness = 1
+        ButtonStroke.Parent = Button
+        
+        local ToggleIndicator = Instance.new("Frame")
+        ToggleIndicator.Name = "Toggle"
+        ToggleIndicator.Size = UDim2.new(0, 20, 0, 20)
+        ToggleIndicator.Position = UDim2.new(1, -30, 0.5, -10)
+        ToggleIndicator.BackgroundColor3 = Color3.fromRGB(255, 50, 50)
+        ToggleIndicator.BorderSizePixel = 0
+        ToggleIndicator.Parent = Button
+        
+        local ToggleCorner = Instance.new("UICorner")
+        ToggleCorner.CornerRadius = UDim.new(1, 0)
+        ToggleCorner.Parent = ToggleIndicator
+        
+        -- Анимация наведения
+        Button.MouseEnter:Connect(function()
+            TweenService:Create(Button, TweenInfo.new(0.2), {BackgroundColor3 = Color3.fromRGB(40, 40, 50)}):Play()
+            TweenService:Create(ButtonStroke, TweenInfo.new(0.2), {Color = Color3.fromRGB(0, 200, 255)}):Play()
+        end)
+        
+        Button.MouseLeave:Connect(function()
+            TweenService:Create(Button, TweenInfo.new(0.2), {BackgroundColor3 = Color3.fromRGB(30, 30, 40)}):Play()
+            TweenService:Create(ButtonStroke, TweenInfo.new(0.2), {Color = Color3.fromRGB(0, 150, 255)}):Play()
+        end)
+        
+        Button.MouseButton1Down:Connect(function()
+            TweenService:Create(Button, TweenInfo.new(0.1), {Size = UDim2.new(0.95, 0, 0, 43)}):Play()
+            wait(0.1)
+            TweenService:Create(Button, TweenInfo.new(0.1), {Size = UDim2.new(1, 0, 0, 45)}):Play()
+        end)
+    end
+    
+    -- Настройки ESP
+    local ESP_Settings = Instance.new("Frame")
+    ESP_Settings.Name = "ESP_Settings"
+    ESP_Settings.Size = UDim2.new(1, 0, 0, 100)
+    ESP_Settings.Position = UDim2.new(0, 0, 0, 280)
+    ESP_Settings.BackgroundColor3 = Color3.fromRGB(25, 25, 35)
+    ESP_Settings.BackgroundTransparency = 0.5
+    ESP_Settings.Visible = false
+    ESP_Settings.Parent = MainMenu
+    
+    local ESP_Corner = Instance.new("UICorner")
+    ESP_Corner.CornerRadius = UDim.new(0, 8)
+    ESP_Corner.Parent = ESP_Settings
+    
+    local ColorLabel = Instance.new("TextLabel")
+    ColorLabel.Size = UDim2.new(1, 0, 0, 25)
+    ColorLabel.BackgroundTransparency = 1
+    ColorLabel.Text = "Цвет ESP:"
+    ColorLabel.TextColor3 = Color3.fromRGB(200, 200, 200)
+    ColorLabel.Font = Enum.Font.Gotham
+    ColorLabel.TextSize = 14
+    ColorLabel.TextXAlignment = Enum.TextXAlignment.Left
+    ColorLabel.Parent = ESP_Settings
+    
+    local ColorBox = Instance.new("TextBox")
+    ColorBox.Name = "ColorBox"
+    ColorBox.Size = UDim2.new(0.6, 0, 0, 30)
+    ColorBox.Position = UDim2.new(0.4, 0, 0, 25)
+    ColorBox.BackgroundColor3 = Color3.fromRGB(40, 40, 50)
+    ColorBox.Text = "0,255,0"
+    ColorBox.PlaceholderText = "R,G,B"
+    ColorBox.TextColor3 = Color3.fromRGB(255, 255, 255)
+    ColorBox.Font = Enum.Font.Gotham
+    ColorBox.TextSize = 14
+    ColorBox.Parent = ESP_Settings
+    
+    local ColorBoxCorner = Instance.new("UICorner")
+    ColorBoxCorner.CornerRadius = UDim.new(0, 6)
+    ColorBoxCorner.Parent = ColorBox
+    
+    -- Настройки Aim
+    local Aim_Settings = Instance.new("Frame")
+    Aim_Settings.Name = "Aim_Settings"
+    Aim_Settings.Size = UDim2.new(1, 0, 0, 130)
+    Aim_Settings.Position = UDim2.new(0, 0, 0, 280)
+    Aim_Settings.BackgroundColor3 = Color3.fromRGB(25, 25, 35)
+    Aim_Settings.BackgroundTransparency = 0.5
+    Aim_Settings.Visible = false
+    Aim_Settings.Parent = MainMenu
+    
+    local Aim_Corner = Instance.new("UICorner")
+    Aim_Corner.CornerRadius = UDim.new(0, 8)
+    Aim_Corner.Parent = Aim_Settings
+    
+    -- Сохранение ссылок
+    self.MainFrame = MainFrame
+    self.ScreenGui = ScreenGui
+    self.KeyMenu = KeyMenu
+    self.MainMenu = MainMenu
+    
+    -- Анимация появления
+    MainFrame.Position = UDim2.new(1, -420, 0.5, -250)
+    TweenService:Create(MainFrame, TweenInfo.new(0.5, Enum.EasingStyle.Back, Enum.EasingDirection.Out), 
+        {Position = UDim2.new(1, -420, 0.5, -250)}):Play()
+    
+    return ScreenGui
+end
+
+-- Функции перемещения
+function YoungCHEAT:SetupDrag(Frame)
+    Frame.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 then
+            self.Dragging = true
+            self.DragStart = input.Position
+            self.DragPosition = Frame.Position
+            
+            local connection
+            connection = input.Changed:Connect(function()
+                if input.UserInputState == Enum.UserInputState.End then
+                    self.Dragging = false
+                    connection:Disconnect()
+                end
+            end)
+        end
+    end)
+    
+    Frame.InputChanged:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseMovement then
+            self.DragInput = input
+        end
+    end)
+    
+    UIS.InputChanged:Connect(function(input)
+        if input == self.DragInput and self.Dragging then
+            local delta = input.Position - self.DragStart
+            Frame.Position = UDim2.new(
+                self.DragPosition.X.Scale,
+                self.DragPosition.X.Offset + delta.X,
+                self.DragPosition.Y.Scale,
+                self.DragPosition.Y.Offset + delta.Y
+            )
+        end
+    end)
+end
+
+-- Проверка ключа
+function YoungCHEAT:CheckKey(inputKey)
+    return inputKey == "050813"
+end
+
+-- Функция ESP
+function YoungCHEAT:UpdateESP()
+    for player, espData in pairs(self.ESP_Objects) do
+        if player ~= LocalPlayer and player.Character and player.Character:FindFirstChild("HumanoidRootPart") then
+            local rootPart = player.Character.HumanoidRootPart
+            local head = player.Character:FindFirstChild("Head")
+            
+            -- Расчет дистанции
+            local distance = (LocalPlayer.Character.HumanoidRootPart.Position - rootPart.Position).Magnitude
+            
+            -- Создание или обновление ESP
+            if not espData.Billboard then
+                -- Billboard для текста
+                local billboard = Instance.new("BillboardGui")
+                billboard.Name = "ESP_" .. player.Name
+                billboard.Adornee = rootPart
+                billboard.Size = UDim2.new(0, 200, 0, 50)
+                billboard.StudsOffset = Vector3.new(0, 3, 0)
+                billboard.AlwaysOnTop = true
+                billboard.Parent = Workspace.CurrentCamera
+                
+                local textLabel = Instance.new("TextLabel")
+                textLabel.Size = UDim2.new(1, 0, 1, 0)
+                textLabel.BackgroundTransparency = 1
+                textLabel.Text = player.Name .. "\n" .. math.floor(distance) .. "m"
+                textLabel.TextColor3 = self.ESP_Color
+                textLabel.Font = Enum.Font.GothamBold
+                textLabel.TextSize = 14
+                textLabel.TextStrokeTransparency = 0
+                textLabel.Parent = billboard
+                
+                -- Подсветка
+                local highlight = Instance.new("Highlight")
+                highlight.Name = "ESP_Highlight_" .. player.Name
+                highlight.FillColor = self.ESP_Color
+                highlight.FillTransparency = 0.7
+                highlight.OutlineColor = self.ESP_Color
+                highlight.OutlineTransparency = 0
+                highlight.Parent = player.Character
+                
+                espData.Billboard = billboard
+                espData.Highlight = highlight
+                espData.TextLabel = textLabel
+            else
+                -- Обновление текста
+                espData.TextLabel.Text = player.Name .. "\n" .. math.floor(distance) .. "m"
+                espData.TextLabel.TextColor3 = self.ESP_Color
+                
+                -- Обновление цвета подсветки
+                if espData.Highlight then
+                    espData.Highlight.FillColor = self.ESP_Color
+                    espData.Highlight.OutlineColor = self.ESP_Color
+                end
+            end
+        elseif espData and espData.Billboard then
+            -- Удаление ESP если игрок мертв
+            espData.Billboard:Destroy()
+            if espData.Highlight then
+                espData.Highlight:Destroy()
+            end
+            self.ESP_Objects[player] = nil
+        end
+    end
+end
+
+-- Функция Aim
+function YoungCHEAT:UpdateAim()
+    if not self.AimEnabled then return end
+    
+    if not self.Aim_Circle then
+        -- Создание круга прицела
+        local circle = Drawing.new("Circle")
+        circle.Visible = true
+        circle.Thickness = 2
+        circle.Color = self.Aim_Color
+        circle.NumSides = 64
+        circle.Radius = self.Aim_FOV
+        circle.Filled = false
+        circle.Position = Vector2.new(Workspace.CurrentCamera.ViewportSize.X/2, Workspace.CurrentCamera.ViewportSize.Y/2)
+        self.Aim_Circle = circle
+    else
+        -- Обновление круга
+        self.Aim_Circle.Color = self.Aim_Color
+        self.Aim_Circle.Radius = self.Aim_FOV
+        self.Aim_Circle.Position = Vector2.new(Workspace.CurrentCamera.ViewportSize.X/2, Workspace.CurrentCamera.ViewportSize.Y/2)
+    end
+    
+    -- Поиск цели
+    local closestPlayer = nil
+    local closestDistance = self.Aim_FOV
+    
+    for _, player in pairs(Players:GetPlayers()) do
+        if player ~= LocalPlayer and player.Character then
+            local head = player.Character:FindFirstChild("Head")
+            if head then
+                local screenPos, visible = Workspace.CurrentCamera:WorldToViewportPoint(head.Position)
+                if visible then
+                    local mousePos = Vector2.new(UIS:GetMouseLocation().X, UIS:GetMouseLocation().Y)
+                    local distance = (Vector2.new(screenPos.X, screenPos.Y) - mousePos).Magnitude
+                    
+                    if distance < closestDistance then
+                        closestDistance = distance
+                        closestPlayer = player
+                    end
+                end
+            end
+        end
+    end
+    
+    -- Прицеливание
+    if closestPlayer and closestPlayer.Character then
+        local head = closestPlayer.Character:FindFirstChild("Head")
+        if head and UIS:IsMouseButtonPressed(Enum.UserInputType.MouseButton2) then
+            self.Aim_Target = head
+            -- Плавное прицеливание
+            local camera = Workspace.CurrentCamera
+            local targetCFrame = CFrame.new(camera.CFrame.Position, head.Position)
+            camera.CFrame = camera.CFrame:Lerp(targetCFrame, self.Smoothness)
+        else
+            self.Aim_Target = nil
+        end
+    end
+end
+
+-- Функция Bhop
+function YoungCHEAT:UpdateBhop()
+    if not self.BhopEnabled or not LocalPlayer.Character then return end
+    
+    local humanoid = LocalPlayer.Character:FindFirstChild("Humanoid")
+    if humanoid then
+        -- Увеличение скорости при прыжке
+        if humanoid:GetState() == Enum.HumanoidStateType.Freefall then
+            humanoid.WalkSpeed = self.BaseWalkSpeed + self.Bhop_Speed
+            self.Bhop_Speed = math.min(self.Bhop_Speed + 2, 50) -- Максимальная скорость 50
+        elseif humanoid:GetState() == Enum.HumanoidStateType.Running then
+            humanoid.WalkSpeed = self.BaseWalkSpeed + self.Bhop_Speed
+        end
+        
+        -- Автоматические прыжки при удержании пробела
+        if UIS:IsKeyDown(Enum.KeyCode.Space) then
+            humanoid.Jump = true
+        end
+    end
+end
+
+-- Функции победы
+function YoungCHEAT:CTWin()
+    -- Много способов попытаться вызвать победу CT
+    local methods = {
+        function()
+            -- Способ 1: FireServer события
+            pcall(function()
+                for _, v in pairs(getconnections(LocalPlayer.Idled)) do
+                    v:Disable()
+                end
+            end)
+        end,
+        function()
+            -- Способ 2: Попытка найти и вызвать RemoteEvents
+            pcall(function()
+                for _, obj in pairs(Workspace:GetDescendants()) do
+                    if obj:IsA("RemoteEvent") and (obj.Name:lower():find("win") or obj.Name:lower():find("round")) then
+                        obj:FireServer("CT", "Win")
+                    end
+                end
+            end)
+        end,
+        function()
+            -- Способ 3: Попытка изменить значения
+            pcall(function()
+                for _, obj in pairs(game:GetService("ReplicatedStorage"):GetDescendants()) do
+                    if obj:IsA("StringValue") and (obj.Value:lower():find("ct") or obj.Name:lower():find("winner")) then
+                        obj.Value = "CT"
+                    end
+                end
+            end)
+        end,
+        function()
+            -- Способ 4: Через RemoteFunctions
+            pcall(function()
+                for _, obj in pairs(game:GetService("ReplicatedStorage"):GetDescendants()) do
+                    if obj:IsA("RemoteFunction") then
+                        obj:InvokeServer("EndRound", "CT")
+                    end
+                end
+            end)
+        end,
+        function()
+            -- Способ 5: Broadcast
+            pcall(function()
+                game:GetService("ReplicatedStorage"):FindFirstChild("DefaultChatSystemChatEvents"):FindFirstChild("SayMessageRequest"):FireServer("/ctwin", "All")
+            end)
+        end
+    }
+    
+    -- Попробовать все методы
+    for _, method in ipairs(methods) do
+        pcall(method)
+    end
+    
+    -- Визуальный эффект
+    game:GetService("StarterGui"):SetCore("SendNotification", {
+        Title = "YoungCHEAT",
+        Text = "CT Win активировано!",
+        Duration = 5
+    })
+end
+
+function YoungCHEAT:TWin()
+    -- Аналогичные методы для победы террористов
+    local methods = {
+        function()
+            pcall(function()
+                for _, obj in pairs(Workspace:GetDescendants()) do
+                    if obj:IsA("RemoteEvent") and (obj.Name:lower():find("win") or obj.Name:lower():find("round")) then
+                        obj:FireServer("T", "Win")
+                    end
+                end
+            end)
+        end,
+        function()
+            pcall(function()
+                for _, obj in pairs(game:GetService("ReplicatedStorage"):GetDescendants()) do
+                    if obj:IsA("StringValue") and (obj.Value:lower():find("t") or obj.Name:lower():find("winner")) then
+                        obj.Value = "Terrorist"
+                    end
+                end
+            end)
+        end,
+        function()
+            pcall(function()
+                game:GetService("ReplicatedStorage"):FindFirstChild("DefaultChatSystemChatEvents"):FindFirstChild("SayMessageRequest"):FireServer("/twin", "All")
+            end)
+        end
+    }
+    
+    for _, method in ipairs(methods) do
+        pcall(method)
+    end
+    
+    game:GetService("StarterGui"):SetCore("SendNotification", {
+        Title = "YoungCHEAT",
+        Text = "T Win активировано!",
+        Duration = 5
+    })
+end
+
+-- Инициализация
+function YoungCHEAT:Init()
+    -- Создание GUI
+    local gui = self:CreateGUI()
+    
+    -- Настройка перемещения
+    self:SetupDrag(gui.MainFrame.TitleBar)
+    
+    -- Обработка закрытия
+    gui.MainFrame.TitleBar.CloseButton.MouseButton1Click:Connect(function()
+        TweenService:Create(gui.MainFrame, TweenInfo.new(0.3), {Size = UDim2.new(0, 0, 0, 0)}):Play()
+        wait(0.3)
+        gui:Destroy()
+    end)
+    
+    -- Обработка ключа
+    local keyBox = self.KeyMenu.KeyBox
+    local submitButton = self.KeyMenu.SubmitButton
+    
+    submitButton.MouseButton1Click:Connect(function()
+        if self:CheckKey(keyBox.Text) then
+            -- Анимация успеха
+            TweenService:Create(submitButton, TweenInfo.new(0.2), {BackgroundColor3 = Color3.fromRGB(0, 255, 0)}):Play()
+            submitButton.Text = "УСПЕХ!"
+            
+            -- Анимация перехода
+            TweenService:Create(self.KeyMenu, TweenInfo.new(0.5), {Position = UDim2.new(-1, 0, 0, 0)}):Play()
+            wait(0.5)
+            self.KeyMenu.Visible = false
+            self.MainMenu.Visible = true
+            self.MainMenu.Position = UDim2.new(-1, 0, 0, 0)
+            TweenService:Create(self.MainMenu, TweenInfo.new(0.5), {Position = UDim2.new(0, 0, 0, 0)}):Play()
+        else
+            -- Анимация ошибки
+            TweenService:Create(submitButton, TweenInfo.new(0.2), {BackgroundColor3 = Color3.fromRGB(255, 0, 0)}):Play()
+            submitButton.Text = "НЕВЕРНЫЙ КЛЮЧ!"
+            wait(1)
+            TweenService:Create(submitButton, TweenInfo.new(0.2), {BackgroundColor3 = Color3.fromRGB(0, 150, 255)}):Play()
+            submitButton.Text = "АКТИВИРОВАТЬ"
+        end
+    end)
+    
+    -- Обработка Enter в поле ключа
+    keyBox.FocusLost:Connect(function(enterPressed)
+        if enterPressed then
+            submitButton:Activate()
+        end
+    end)
+    
+    -- Обработчики кнопок
+    self.MainMenu.ESP.MouseButton1Click:Connect(function()
+        self.WhEnabled = not self.WhEnabled
+        local toggle = self.MainMenu.ESP.Toggle
+        
+        if self.WhEnabled then
+            TweenService:Create(toggle, TweenInfo.new(0.2), {BackgroundColor3 = Color3.fromRGB(0, 255, 0)}):Play()
+            self.MainMenu.ESP_Settings.Visible = true
+            self.MainMenu.Aim_Settings.Visible = false
+        else
+            TweenService:Create(toggle, TweenInfo.new(0.2), {BackgroundColor3 = Color3.fromRGB(255, 50, 50)}):Play()
+            self.MainMenu.ESP_Settings.Visible = false
+            -- Очистка ESP
+            for _, espData in pairs(self.ESP_Objects) do
+                if espData.Billboard then espData.Billboard:Destroy() end
+                if espData.Highlight then espData.Highlight:Destroy() end
+            end
+            self.ESP_Objects = {}
+        end
+    end)
+    
+    self.MainMenu.Aim.MouseButton1Click:Connect(function()
+        self.AimEnabled = not self.AimEnabled
+        local toggle = self.MainMenu.Aim.Toggle
+        
+        if self.AimEnabled then
+            TweenService:Create(toggle, TweenInfo.new(0.2), {BackgroundColor3 = Color3.fromRGB(0, 255, 0)}):Play()
+            self.MainMenu.Aim_Settings.Visible = true
+            self.MainMenu.ESP_Settings.Visible = false
+        else
+            TweenService:Create(toggle, TweenInfo.new(0.2), {BackgroundColor3 = Color3.fromRGB(255, 50, 50)}):Play()
+            self.MainMenu.Aim_Settings.Visible = false
+            if self.Aim_Circle then
+                self.Aim_Circle:Remove()
+                self.Aim_Circle = nil
+            end
+        end
+    end)
+    
+    self.MainMenu.Bhop.MouseButton1Click:Connect(function()
+        self.BhopEnabled = not self.BhopEnabled
+        local toggle = self.MainMenu.Bhop.Toggle
+        
+        if self.BhopEnabled then
+            TweenService:Create(toggle, TweenInfo.new(0.2), {BackgroundColor3 = Color3.fromRGB(0, 255, 0)}):Play()
+            self.BaseWalkSpeed = LocalPlayer.Character.Humanoid.WalkSpeed
+        else
+            TweenService:Create(toggle, TweenInfo.new(0.2), {BackgroundColor3 = Color3.fromRGB(255, 50, 50)}):Play()
+            if LocalPlayer.Character then
+                LocalPlayer.Character.Humanoid.WalkSpeed = 16
+            end
+            self.Bhop_Speed = 1
+        end
+    end)
+    
+    self.MainMenu.CTWin.MouseButton1Click:Connect(function()
+        self:CTWin()
+        -- Анимация нажатия
+        local button = self.MainMenu.CTWin
+        TweenService:Create(button, TweenInfo.new(0.1), {BackgroundColor3 = Color3.fromRGB(0, 200, 0)}):Play()
+        wait(0.1)
+        TweenService:Create(button, TweenInfo.new(0.3), {BackgroundColor3 = Color3.fromRGB(30, 30, 40)}):Play()
+    end)
+    
+    self.MainMenu.TWin.MouseButton1Click:Connect(function()
+        self:TWin()
+        local button = self.MainMenu.TWin
+        TweenService:Create(button, TweenInfo.new(0.1), {BackgroundColor3 = Color3.fromRGB(200, 0, 0)}):Play()
+        wait(0.1)
+        TweenService:Create(button, TweenInfo.new(0.3), {BackgroundColor3 = Color3.fromRGB(30, 30, 40)}):Play()
+    end)
+    
+    -- Обработка цвета ESP
+    local colorBox = self.MainMenu.ESP_Settings.ColorBox
+    colorBox.FocusLost:Connect(function()
+        local r, g, b = colorBox.Text:match("(%d+),(%d+),(%d+)")
+        if r and g and b then
+            self.ESP_Color = Color3.fromRGB(tonumber(r), tonumber(g), tonumber(b))
+        end
+    end)
+    
+    -- Основной цикл обновления
+    RunService.RenderStepped:Connect(function(delta)
+        if self.WhEnabled then
+            -- Обновление списка игроков для ESP
+            for _, player in pairs(Players:GetPlayers()) do
+                if not self.ESP_Objects[player] then
+                    self.ESP_Objects[player] = {}
+                end
+            end
+            self:UpdateESP()
+        end
+        
+        if self.AimEnabled then
+            self:UpdateAim()
+        end
+        
+        if self.BhopEnabled then
+            self:UpdateBhop()
+        end
+    end)
+    
+    -- Уведомление о загрузке
+    game:GetService("StarterGui"):SetCore("SendNotification", {
+        Title = "YoungCHEAT",
+        Text = "Загружено! Нажмите справа",
+        Duration = 5
+    })
+end
+
+-- Запуск
+YoungCHEAT:Init()
+
+-- Горячая клавиша для скрытия/показа (например, RightControl)
+UIS.InputBegan:Connect(function(input, gameProcessed)
+    if input.KeyCode == Enum.KeyCode.RightControl and not gameProcessed then
+        YoungCHEAT.MainFrame.Visible = not YoungCHEAT.MainFrame.Visible
+    end
+end)
